@@ -37,8 +37,9 @@ Removed because zha-quirks 2.4.1 covers the same devices at least as well:
   other class: built-in `tuya/tuya_trv.py` adds valve position, window detection, frost/scale
   protection and calibration. The file now only covers what the built-in quirks don't.
 
-Not included: `ts0601_temperature.py` (Tuya temperature/humidity sensor) comes from
-[Marck/hass-zha-quirks](https://github.com/Marck/hass-zha-quirks), which has no license; get it there.
+Also retired (never part of this repo, it's unlicensed): `ts0601_temperature.py` from
+[Marck/hass-zha-quirks](https://github.com/Marck/hass-zha-quirks). Built-in `tuya/tuya_sensor.py`
+covers both of its IDs and decodes negative temperatures correctly, which that file does not.
 
 > [!WARNING]
 > **ZG-229Z:** the "Alarm" select sounds the siren for any value except `normal`, and the
