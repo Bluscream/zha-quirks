@@ -7,8 +7,10 @@ Buttons become device triggers. Checked against Zigbee2MQTT's `eglo.js` definiti
   "on" command. Like Zigbee2MQTT, that "on" is dropped when it arrives within 500 ms,
   so the "turn on" trigger only fires for the on button itself.
 - Zigbee2MQTT also reports which of the three groups the remote is switched to
-  (`action_group`). ZHA events do not carry the destination group, so the triggers
-  here are the same for all three groups.
+  (`action_group`). ZHA events do not carry the destination group, so the quirk reads
+  the group address of every press (0x800A/B/C = groups 1/2/3) and keeps it in a local
+  "Active group" analog input, which ZHA shows as a sensor. It's updated before the
+  press is processed, so an automation's condition on it sees the group of that press.
 
 Kept as a v1 quirk on purpose: the model name "TLSR82xx" is shared by other AwoX/EGLO
 devices (bulbs, the 99106 motion sensor), and only the v1 endpoint signature tells the
@@ -21,6 +23,7 @@ from zigpy.profiles import zha
 import zigpy.types as t
 from zigpy.zcl import foundation
 from zigpy.zcl.clusters.general import (
+    AnalogInput,
     Basic,
     Groups,
     Identify,
@@ -31,6 +34,7 @@ from zigpy.zcl.clusters.general import (
 from zigpy.zcl.clusters.lighting import Color
 from zigpy.zcl.clusters.lightlink import LightLink
 
+from zhaquirks import LocalDataCluster
 from zhaquirks.clusters import CustomCluster
 from zhaquirks.const import (
     CLUSTER_ID,
@@ -69,6 +73,19 @@ COMMAND_STORE = "store"
 # follow-up, not the on button. Same window as Zigbee2MQTT's eglo99099_command_on.
 FOLLOW_UP_ON_WINDOW = 0.5
 AWOX_REFRESH_COMMAND_ID = 0x10
+# the remote sends every press to one of these group addresses, one per group key
+AWOX_GROUP_BASE = 0x8009  # group n is AWOX_GROUP_BASE + n
+
+
+class AwoxActiveGroup(LocalDataCluster, AnalogInput):
+    """Group (1-3) the last press was sent to, like Zigbee2MQTT's action_group."""
+
+    _CONSTANT_ATTRIBUTES = {
+        AnalogInput.AttributeDefs.description.id: "Active group",
+        AnalogInput.AttributeDefs.min_present_value.id: 1,
+        AnalogInput.AttributeDefs.max_present_value.id: 3,
+        AnalogInput.AttributeDefs.resolution.id: 1,
+    }
 
 
 class Awox99099Remote(CustomDevice):
@@ -79,6 +96,20 @@ class Awox99099Remote(CustomDevice):
         # time.monotonic() of the last press that the remote follows with an "on"
         self.follow_up_on_expected_since = float("-inf")
         super().__init__(*args, **kwargs)
+
+    def packet_received(self, packet):
+        """Record the group a press was sent to before the press is handled."""
+        dst = packet.dst
+        if (
+            dst is not None
+            and dst.addr_mode == t.AddrMode.Group
+            and 1 <= dst.address - AWOX_GROUP_BASE <= 3
+        ):
+            self.endpoints[1].in_clusters[AnalogInput.cluster_id].update_attribute(
+                AnalogInput.AttributeDefs.present_value.id,
+                dst.address - AWOX_GROUP_BASE,
+            )
+        super().packet_received(packet)
 
     class AwoxOnOffCluster(CustomCluster, OnOff):
         """On/Off cluster that ignores the "on" the remote sends after other presses."""
@@ -189,6 +220,7 @@ class Awox99099Remote(CustomDevice):
                     Identify.cluster_id,
                     Groups.cluster_id,
                     LightLink.cluster_id,
+                    AwoxActiveGroup,
                 ],
                 OUTPUT_CLUSTERS: [
                     Basic.cluster_id,
