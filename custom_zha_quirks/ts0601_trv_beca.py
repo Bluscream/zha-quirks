@@ -24,6 +24,7 @@ from zhaquirks.tuya import (
 )
 from zigpy.profiles import zha
 from zigpy.zcl import foundation
+from zigpy.zcl.foundation import ZCLAttributeDef
 from zigpy.zcl.clusters.general import (
     AnalogOutput,
     Basic,
@@ -119,7 +120,13 @@ class BecaManufCluster(TuyaManufClusterAttributes):
             BECA_VALVE_STATE_ATTR: ("valve_state", t.uint32_t),
             BECA_VALVE_STATE_ONOFF_ATTR: ("valve_state_onoff", t.uint8_t),
             BECA_BATTERY_ATTR: ("battery", t.uint32_t),
-            BECA_SCHEDULE: ("schedule", data288),
+            BECA_SCHEDULE: ZCLAttributeDef(
+                id=BECA_SCHEDULE,
+                name="schedule",
+                type=data288,
+                # zigpy >= 2.5 needs the wire type of custom list types
+                zcl_type=foundation.DataTypeId.octstr,
+            ),
         }
     )
 

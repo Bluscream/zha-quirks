@@ -57,7 +57,7 @@ covers both of its IDs and decodes negative temperatures correctly, which that f
 3. Restart Home Assistant. If a device was already paired, reload it (Device → ⋮ → Reconfigure,
    or remove and re-pair) so ZHA applies the quirk.
 
-Tested with Home Assistant 2026.11 (zha-quirks 2.4.1).
+Tested with Home Assistant 2026.12 (zha-quirks 2.5.1, zigpy 2.5.2).
 
 ## License
 

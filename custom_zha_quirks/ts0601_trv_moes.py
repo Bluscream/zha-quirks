@@ -22,6 +22,7 @@ from zhaquirks.tuya import (
 )
 from zigpy.profiles import zha
 from zigpy.zcl import foundation
+from zigpy.zcl.foundation import ZCLAttributeDef
 from zigpy.zcl.clusters.general import (
     AnalogOutput,
     Basic,
@@ -200,8 +201,20 @@ class MoesManufCluster(TuyaManufClusterAttributes):
             MOES_AWAY_TEMP_ATTR: ("away_mode_temperature", t.uint32_t),
             MOES_AUTO_LOCK_ATTR: ("auto_lock", t.uint8_t),
             MOES_AWAY_DAYS_ATTR: ("away_duration_days", t.uint32_t),
-            MOES_SCHEDULE_WORKDAY_ATTR: ("workday_schedule", data144),
-            MOES_SCHEDULE_WEEKEND_ATTR: ("weekend_schedule", data144),
+            MOES_SCHEDULE_WORKDAY_ATTR: ZCLAttributeDef(
+                id=MOES_SCHEDULE_WORKDAY_ATTR,
+                name="workday_schedule",
+                type=data144,
+                # zigpy >= 2.5 needs the wire type of custom list types
+                zcl_type=foundation.DataTypeId.octstr,
+            ),
+            MOES_SCHEDULE_WEEKEND_ATTR: ZCLAttributeDef(
+                id=MOES_SCHEDULE_WEEKEND_ATTR,
+                name="weekend_schedule",
+                type=data144,
+                # zigpy >= 2.5 needs the wire type of custom list types
+                zcl_type=foundation.DataTypeId.octstr,
+            ),
         }
     )
 

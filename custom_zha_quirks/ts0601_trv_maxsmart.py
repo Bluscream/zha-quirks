@@ -27,6 +27,7 @@ from zhaquirks.tuya import (
 )
 from zigpy.profiles import zha
 from zigpy.zcl import foundation
+from zigpy.zcl.foundation import ZCLAttributeDef
 from zigpy.zcl.clusters.general import (
     AnalogOutput,
     Basic,
@@ -228,13 +229,55 @@ class MaxsmartManufCluster(TuyaManufClusterAttributes):
             MAXSMART_AWAY_DATA_ATTR: ("away_data", t.data64, True),
             MAXSMART_BOOST_COUNTDOWN: ("boost_countdown", t.uint32_t, True),
             MAXSMART_BOOST_ATTR: ("boost_enabled", t.uint8_t, True),
-            MAXSMART_SCHEDULE_MONDAY: ("schedule_monday", data144, True),
-            MAXSMART_SCHEDULE_TUESDAY: ("schedule_tuesday", data144, True),
-            MAXSMART_SCHEDULE_WEDNESDAY: ("schedule_wednsday", data144, True),
-            MAXSMART_SCHEDULE_THURSDAY: ("schedule_thursday", data144, True),
-            MAXSMART_SCHEDULE_FRIDAY: ("schedule_friday", data144, True),
-            MAXSMART_SCHEDULE_SATURDAY: ("schedule_saturday", data144, True),
-            MAXSMART_SCHEDULE_SUNDAY: ("schedule_sunday", data144, True),
+            MAXSMART_SCHEDULE_MONDAY: ZCLAttributeDef(
+                id=MAXSMART_SCHEDULE_MONDAY,
+                name="schedule_monday",
+                type=data144,
+                # zigpy >= 2.5 needs the wire type of custom list types
+                zcl_type=foundation.DataTypeId.octstr, is_manufacturer_specific=True,
+            ),
+            MAXSMART_SCHEDULE_TUESDAY: ZCLAttributeDef(
+                id=MAXSMART_SCHEDULE_TUESDAY,
+                name="schedule_tuesday",
+                type=data144,
+                # zigpy >= 2.5 needs the wire type of custom list types
+                zcl_type=foundation.DataTypeId.octstr, is_manufacturer_specific=True,
+            ),
+            MAXSMART_SCHEDULE_WEDNESDAY: ZCLAttributeDef(
+                id=MAXSMART_SCHEDULE_WEDNESDAY,
+                name="schedule_wednsday",
+                type=data144,
+                # zigpy >= 2.5 needs the wire type of custom list types
+                zcl_type=foundation.DataTypeId.octstr, is_manufacturer_specific=True,
+            ),
+            MAXSMART_SCHEDULE_THURSDAY: ZCLAttributeDef(
+                id=MAXSMART_SCHEDULE_THURSDAY,
+                name="schedule_thursday",
+                type=data144,
+                # zigpy >= 2.5 needs the wire type of custom list types
+                zcl_type=foundation.DataTypeId.octstr, is_manufacturer_specific=True,
+            ),
+            MAXSMART_SCHEDULE_FRIDAY: ZCLAttributeDef(
+                id=MAXSMART_SCHEDULE_FRIDAY,
+                name="schedule_friday",
+                type=data144,
+                # zigpy >= 2.5 needs the wire type of custom list types
+                zcl_type=foundation.DataTypeId.octstr, is_manufacturer_specific=True,
+            ),
+            MAXSMART_SCHEDULE_SATURDAY: ZCLAttributeDef(
+                id=MAXSMART_SCHEDULE_SATURDAY,
+                name="schedule_saturday",
+                type=data144,
+                # zigpy >= 2.5 needs the wire type of custom list types
+                zcl_type=foundation.DataTypeId.octstr, is_manufacturer_specific=True,
+            ),
+            MAXSMART_SCHEDULE_SUNDAY: ZCLAttributeDef(
+                id=MAXSMART_SCHEDULE_SUNDAY,
+                name="schedule_sunday",
+                type=data144,
+                # zigpy >= 2.5 needs the wire type of custom list types
+                zcl_type=foundation.DataTypeId.octstr, is_manufacturer_specific=True,
+            ),
         }
     )
 
