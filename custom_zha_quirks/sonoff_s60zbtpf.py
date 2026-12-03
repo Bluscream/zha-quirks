@@ -5,6 +5,11 @@ since custom quirks register last), plus the energy today / yesterday / this mon
 counters of the eWeLink cluster that Zigbee2MQTT exposes (attributes 0x7009, 0x700B,
 0x700A, unit 0.001 kWh, reported every 60 s to 1 h on a change of 50 Wh).
 
+Not covered: Zigbee2MQTT's "outlet_control_protect" (0x7007; what writing it does isn't
+documented), its overload thresholds (max/min power, voltage and current) and
+inching control. They are packed into one raw attribute (0x7003) or sent as a custom
+command, which the quirk builder has no entity for.
+
 Firmware before v2.0.3 (`0x00002003`) keeps reporting power, current and voltage while
 the socket is turned off. For those versions, the quirk sets `active_power` and
 `rms_current` to 0 and `rms_voltage` to `uint16.non_value` when the socket is switched
@@ -32,6 +37,7 @@ from zhaquirks.builder import (
     ReportingConfig,
     SensorDeviceClass,
     SensorStateClass,
+    UnitOfEnergy,
 )
 from zhaquirks.clusters import CustomCluster
 
@@ -142,7 +148,7 @@ s60_base_quirk = (
         suggested_display_precision=3,
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        unit="kWh",
+        unit=UnitOfEnergy.KILO_WATT_HOUR,
         reporting_config=ENERGY_REPORTING,
         translation_key="energy_today",
         fallback_name="Energy today",
@@ -154,7 +160,7 @@ s60_base_quirk = (
         divisor=1000,
         suggested_display_precision=3,
         device_class=SensorDeviceClass.ENERGY,
-        unit="kWh",
+        unit=UnitOfEnergy.KILO_WATT_HOUR,
         reporting_config=ENERGY_REPORTING,
         translation_key="energy_yesterday",
         fallback_name="Energy yesterday",
@@ -167,7 +173,7 @@ s60_base_quirk = (
         suggested_display_precision=3,
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        unit="kWh",
+        unit=UnitOfEnergy.KILO_WATT_HOUR,
         reporting_config=ENERGY_REPORTING,
         translation_key="energy_month",
         fallback_name="Energy this month",
