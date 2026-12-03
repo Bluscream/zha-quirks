@@ -1,4 +1,21 @@
-"""Device handler for Avox 99099 Remote (Eglo Remote 2.0)"""
+"""Device handler for the AwoX 99099 remote (EGLO Remote 2.0, "3 groups remote controller").
+
+Buttons become device triggers. Checked against Zigbee2MQTT's `eglo.js` definition of the
+99099 (zigbee-herdsman-converters 26.139.0):
+
+- The remote follows most colour, colour temperature and refresh presses with a plain
+  "on" command. Like Zigbee2MQTT, that "on" is dropped when it arrives within 500 ms,
+  so the "turn on" trigger only fires for the on button itself.
+- Zigbee2MQTT also reports which of the three groups the remote is switched to
+  (`action_group`). ZHA events do not carry the destination group, so the triggers
+  here are the same for all three groups.
+
+Kept as a v1 quirk on purpose: the model name "TLSR82xx" is shared by other AwoX/EGLO
+devices (bulbs, the 99106 motion sensor), and only the v1 endpoint signature tells the
+remote apart.
+"""
+
+import time
 
 from zigpy.profiles import zha
 import zigpy.types as t
@@ -48,29 +65,69 @@ COMMAND_MOVE_TO_HUE_SATURATION = "move_to_hue_and_saturation"
 COMMAND_RECALL = "recall"
 COMMAND_STORE = "store"
 
+# An "on" this soon (seconds) after a colour or refresh press is the remote's automatic
+# follow-up, not the on button. Same window as Zigbee2MQTT's eglo99099_command_on.
+FOLLOW_UP_ON_WINDOW = 0.5
+AWOX_REFRESH_COMMAND_ID = 0x10
+
 
 class Awox99099Remote(CustomDevice):
-    """Custom device representing AwoX 99099 remote (EGLO Remote 2.o)"""
+    """Custom device representing AwoX 99099 remote (EGLO Remote 2.0)"""
+
+    def __init__(self, *args, **kwargs):
+        """Init device."""
+        # time.monotonic() of the last press that the remote follows with an "on"
+        self.follow_up_on_expected_since = float("-inf")
+        super().__init__(*args, **kwargs)
+
+    class AwoxOnOffCluster(CustomCluster, OnOff):
+        """On/Off cluster that ignores the "on" the remote sends after other presses."""
+
+        def handle_message(self, hdr, args, *extra, **kwargs):
+            """Drop the automatic follow-up "on", pass everything else on."""
+            since = self.endpoint.device.follow_up_on_expected_since
+            if (
+                hdr.frame_control.is_cluster
+                and hdr.command_id == OnOff.ServerCommandDefs.on.id
+                and time.monotonic() - since < FOLLOW_UP_ON_WINDOW
+            ):
+                # still answer the remote, but raise no event
+                self.handle_cluster_request(hdr, args)
+                return
+            super().handle_message(hdr, args, *extra, **kwargs)
 
     class AwoxColorCluster(CustomCluster, Color):
         """Awox Remote Custom Color Cluster"""
 
+        # the remote sends these without a manufacturer code (frame control 0x11)
         server_commands = Color.server_commands.copy()
         server_commands[0x30] = foundation.ZCLCommandDef(
             COMMAND_AWOX_COLOR,
             {"param1": t.uint8_t, "color": t.uint8_t},
-            is_manufacturer_specific=True,
+            is_manufacturer_specific=False,
         )
+
+        def handle_message(self, hdr, args, *extra, **kwargs):
+            """Every colour and colour temperature press is followed by an "on"."""
+            if hdr.frame_control.is_cluster:
+                self.endpoint.device.follow_up_on_expected_since = time.monotonic()
+            super().handle_message(hdr, args, *extra, **kwargs)
 
     class AwoxLevelControlCluster(CustomCluster, LevelControl):
         """Awox Remote Custom LevelControl Cluster"""
 
         server_commands = LevelControl.server_commands.copy()
-        server_commands[0x10] = foundation.ZCLCommandDef(
-            "awox_refresh",
+        server_commands[AWOX_REFRESH_COMMAND_ID] = foundation.ZCLCommandDef(
+            COMMAND_AWOX_REFRESH,
             {"param1": t.uint8_t, "press": t.uint8_t},
-            is_manufacturer_specific=True,
+            is_manufacturer_specific=False,
         )
+
+        def handle_message(self, hdr, args, *extra, **kwargs):
+            """The refresh button is followed by an "on", the brightness buttons are not."""
+            if hdr.frame_control.is_cluster and hdr.command_id == AWOX_REFRESH_COMMAND_ID:
+                self.endpoint.device.follow_up_on_expected_since = time.monotonic()
+            super().handle_message(hdr, args, *extra, **kwargs)
 
     signature = {
         # <SimpleDescriptor endpoint=1 profile=260 device_type=2048
@@ -81,11 +138,10 @@ class Awox99099Remote(CustomDevice):
         # device_version=1
         # input_clusters=[65360, 65361]
         # output_clusters=[65360, 65361]>
-        
         # NodeDescriptor(logical_type=<LogicalType.EndDevice: 2>, complex_descriptor_available=0, user_descriptor_available=0, reserved=0, aps_flags=0, frequency_band=<FrequencyBand.Freq2400MHz: 8>, mac_capability_flags=<MACCapabilityFlags.AllocateAddress: 128>, manufacturer_code=4417, maximum_buffer_size=66, maximum_incoming_transfer_size=66, server_mask=10752, maximum_outgoing_transfer_size=66, descriptor_capability_field=<DescriptorCapability.NONE: 0>, *allocate_address=True, *is_alternate_pan_coordinator=False, *is_coordinator=False, *is_end_device=True, *is_full_function_device=False, *is_mains_powered=False, *is_receiver_on_when_idle=False, *is_router=False, *is_security_capable=False)
         MODELS_INFO: [
             ("AwoX", "TLSR82xx"),
-            ("AwoX", "ERCU_3groups_Zm")
+            ("AwoX", "ERCU_3groups_Zm"),
         ],
         ENDPOINTS: {
             1: {
@@ -139,7 +195,7 @@ class Awox99099Remote(CustomDevice):
                     Identify.cluster_id,
                     Groups.cluster_id,
                     Scenes.cluster_id,
-                    OnOff.cluster_id,
+                    AwoxOnOffCluster,
                     AwoxLevelControlCluster,
                     AwoxColorCluster,
                     LightLink.cluster_id,
