@@ -12,6 +12,26 @@ Home Assistant doesn't (fully) support out of the box.
 | [`tuya_zg305z.py`](custom_zha_quirks/tuya_zg305z.py) | HOBEIAN **ZG-305Z** 2 gang switch with USB | Child lock | Tuya On/Off attribute 0x8000, as in Zigbee2MQTT's `tuyaOnOff({childLock: true})` |
 | [`awox_remote2.py`](custom_zha_quirks/awox_remote2.py) | AwoX 99099 / Eglo Remote 2.0 | Button events, incl. the heart buttons' long press | Own quirk; newer than the version on the `patch-1` branch of [Bluscream/zha-device-handlers](https://github.com/Bluscream/zha-device-handlers/tree/patch-1) |
 
+### Tuya TRVs and thermostats (from jacekk015/zha_quirks)
+
+`trv_saswell.py`, `ts0601_thermostat_avatto.py`, `ts0601_thermostat_avatto2.py`,
+`ts0601_thermostat_zwt198.py`, `ts0601_trv_beca.py`, `ts0601_trv_etop.py`,
+`ts0601_trv_maxsmart.py`, `ts0601_trv_moes.py`, `ts0601_trv_rtitek.py`,
+`ts0601_trv_siterwell.py`, `ts0601_trv_zonnsmart.py` and the base of `ts0601_trv_me167.py`
+are the latest versions from [jacekk015/zha_quirks](https://github.com/jacekk015/zha_quirks)
+(MIT, see [`LICENSES/jacekk015-zha_quirks-MIT.txt`](LICENSES/jacekk015-zha_quirks-MIT.txt)),
+with zigpy deprecations removed (`ZCLCommandDef` direction flag, `CustomCluster`/`CustomDevice`
+imports) so they load warning-free on zha-quirks 2.4.1.
+
+> [!NOTE]
+> Custom quirks override ZHA's built-in ones. Built-in zha-quirks 2.4.1 covers most devices in
+> `trv_saswell`, `ts0601_thermostat_avatto2`, `ts0601_thermostat_zwt198`, `ts0601_trv_beca`,
+> `ts0601_trv_moes`, `ts0601_trv_siterwell` and `ts0601_trv_zonnsmart` too; for those, these
+> files win while installed.
+
+Not included: `ts0601_temperature.py` (Tuya temperature/humidity sensor) comes from
+[Marck/hass-zha-quirks](https://github.com/Marck/hass-zha-quirks), which has no license; get it there.
+
 > [!WARNING]
 > **ZG-229Z:** the "Alarm" select sounds the siren for any value except `normal`, and the
 > "Doorbell" switch rings it. Changing the volumes or the duration is silent. Keep those two
@@ -32,5 +52,5 @@ Tested with Home Assistant 2026.11 (zha-quirks 2.4.1).
 
 ## License
 
-Apache-2.0, like [zha-device-handlers](https://github.com/zigpy/zha-device-handlers), which these
-quirks build on.
+Apache-2.0 for this repository's own quirks, like [zha-device-handlers](https://github.com/zigpy/zha-device-handlers), which these
+quirks build on. The jacekk015 quirks stay under their MIT license.

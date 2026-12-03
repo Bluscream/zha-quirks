@@ -1,4 +1,6 @@
 """ME167 TRV devices support."""
+
+import datetime
 import logging
 from typing import Optional, Union
 
@@ -49,6 +51,7 @@ ME167_STATE_ATTR = 0x0403  # [1] idle [0] heating /!\ inverted
 ME167_MIN_TEMPERATURE_VAL = 5  # degrees
 # maximum limit of temperature setting
 ME167_MAX_TEMPERATURE_VAL = 35  # degrees
+ME167_FROST_PROTECTION = 0x0124
 ME167ManufClusterSelf = {}
 
 
@@ -121,7 +124,6 @@ class CustomTuyaOnOff(LocalDataCluster, OnOff):
         """Override the default Cluster command."""
 
         if command_id in (0x0000, 0x0001, 0x0002):
-
             if command_id == 0x0000:
                 value = False
             elif command_id == 0x0001:
@@ -148,6 +150,9 @@ class CustomTuyaOnOff(LocalDataCluster, OnOff):
 
 class ME167ManufCluster(TuyaManufClusterAttributes):
     """Manufacturer Specific Cluster of some thermostatic valves."""
+
+    set_time_offset = datetime.datetime(1970, 1, 1, tzinfo=datetime.UTC)
+    set_time_local_offset = datetime.datetime(1970, 1, 1)
 
     def __init__(self, *args, **kwargs):
         """Init."""
@@ -184,6 +189,7 @@ class ME167ManufCluster(TuyaManufClusterAttributes):
             ME167_MODE_ATTR: ("mode", t.uint8_t, True),
             ME167_STATE_ATTR: ("state", t.uint8_t, True),
             ME167_BATTERY_STATE_ATTR: ("battery_state", t.uint8_t, True),
+            ME167_FROST_PROTECTION: ("frost_protection", t.uint8_t, True),
         }
     )
 
@@ -206,9 +212,11 @@ class ME167ManufCluster(TuyaManufClusterAttributes):
             self.endpoint.device.thermostat_bus.listener_event(
                 "temperature_change",
                 self.TEMPERATURE_ATTRS[attrid][0],
-                value
-                if self.TEMPERATURE_ATTRS[attrid][1] is None
-                else self.TEMPERATURE_ATTRS[attrid][1](value),
+                (
+                    value
+                    if self.TEMPERATURE_ATTRS[attrid][1] is None
+                    else self.TEMPERATURE_ATTRS[attrid][1](value)
+                ),
             )
         elif attrid == ME167_MODE_ATTR:
             self.endpoint.device.thermostat_bus.listener_event("mode_change", value)
@@ -228,6 +236,10 @@ class ME167ManufCluster(TuyaManufClusterAttributes):
         elif attrid == ME167_TEMP_CALIBRATION_ATTR:
             self.endpoint.device.ME167TempCalibration_bus.listener_event(
                 "set_value", value
+            )
+        elif attrid == ME167_FROST_PROTECTION:
+            self.endpoint.device.thermostat_onoff_bus.listener_event(
+                "frost_protection_change", value
             )
 
 
@@ -288,9 +300,11 @@ class ME167Thermostat(TuyaThermostatCluster):
 
         if attribute in self.DIRECT_MAPPING_ATTRS:
             return {
-                self.DIRECT_MAPPING_ATTRS[attribute][0]: value
-                if self.DIRECT_MAPPING_ATTRS[attribute][1] is None
-                else self.DIRECT_MAPPING_ATTRS[attribute][1](value)
+                self.DIRECT_MAPPING_ATTRS[attribute][0]: (
+                    value
+                    if self.DIRECT_MAPPING_ATTRS[attribute][1] is None
+                    else self.DIRECT_MAPPING_ATTRS[attribute][1](value)
+                )
             }
 
         if attribute in ("system_mode", "programing_oper_mode"):
@@ -410,6 +424,19 @@ class ME167TempCalibration(LocalDataCluster, AnalogOutput):
         return ([foundation.WriteAttributesStatusRecord(foundation.Status.SUCCESS)],)
 
 
+class ME167FrostProtection(CustomTuyaOnOff):
+    """On/Off cluster for the frost protection function."""
+
+    def frost_protection_change(self, value):
+        """Frost protection change."""
+        self._update_attribute(self.attributes_by_name["on_off"].id, value)
+
+    def map_attribute(self, attribute, value):
+        """Map standardized attribute value to dict of manufacturer values."""
+        if attribute == "on_off":
+            return {ME167_FROST_PROTECTION: value}
+
+
 class ME167(TuyaThermostat):
     """ME167 Thermostatic radiator valve and clones."""
 
@@ -440,8 +467,11 @@ class ME167(TuyaThermostat):
         MODELS_INFO: [
             ("_TZE200_bvu2wnxz", "TS0601"),
             ("_TZE200_6rdj8dzm", "TS0601"),
-            ("_TZE200_p3dbf6qs", "TS0601"), # model: 'ME168', vendor: 'Avatto'
-            ("_TZE200_rxntag7i", "TS0601"), # model: 'ME168', vendor: 'Avatto'
+            ("_TZE200_p3dbf6qs", "TS0601"),  # model: 'ME168', vendor: 'Avatto'
+            ("_TZE200_rxntag7i", "TS0601"),  # model: 'ME168', vendor: 'Avatto'
+            ("_TZE200_rxq4iti9", "TS0601"),
+            ("_TZE200_9xfjixap", "TS0601"),
+            ("_TZE200_ow09xlxm", "TS0601"),  # model: 'TRV06-AT', vendor: 'Thaleos'
         ],
         ENDPOINTS: {
             1: {
@@ -486,6 +516,14 @@ class ME167(TuyaThermostat):
                 PROFILE_ID: zha.PROFILE_ID,
                 DEVICE_TYPE: zha.DeviceType.CONSUMPTION_AWARENESS_DEVICE,
                 INPUT_CLUSTERS: [ME167TempCalibration],
+                OUTPUT_CLUSTERS: [],
+            },
+            4: {
+                PROFILE_ID: zha.PROFILE_ID,
+                DEVICE_TYPE: zha.DeviceType.ON_OFF_SWITCH,
+                INPUT_CLUSTERS: [
+                    ME167FrostProtection,
+                ],
                 OUTPUT_CLUSTERS: [],
             },
         }
