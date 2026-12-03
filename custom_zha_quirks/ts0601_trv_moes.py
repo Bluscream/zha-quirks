@@ -766,7 +766,7 @@ class MoesWindowDetection(LocalDataCluster, OnOff):
         super().__init__(*args, **kwargs)
         self.endpoint.device.MoesWindowDetection_bus.add_listener(self)
 
-    attributes = LocalDataCluster.attributes.copy()
+    attributes = OnOff.attributes.copy()
     attributes.update(
         {
             0x6000: ("window_detection_temperature", t.int16s),
@@ -1415,6 +1415,12 @@ class MoesHY368_Type1(TuyaThermostat):
                 INPUT_CLUSTERS: [MoesAwayTemp],
                 OUTPUT_CLUSTERS: [],
             },
+            12: {
+                PROFILE_ID: zha.PROFILE_ID,
+                DEVICE_TYPE: zha.DeviceType.CONSUMPTION_AWARENESS_DEVICE,
+                INPUT_CLUSTERS: [MoesAwayDays],
+                OUTPUT_CLUSTERS: [],
+            },
         }
     }
 
@@ -1531,6 +1537,12 @@ class MoesHY368_Type2(TuyaThermostat):
                 PROFILE_ID: zha.PROFILE_ID,
                 DEVICE_TYPE: zha.DeviceType.CONSUMPTION_AWARENESS_DEVICE,
                 INPUT_CLUSTERS: [MoesAwayTemp],
+                OUTPUT_CLUSTERS: [],
+            },
+            12: {
+                PROFILE_ID: zha.PROFILE_ID,
+                DEVICE_TYPE: zha.DeviceType.CONSUMPTION_AWARENESS_DEVICE,
+                INPUT_CLUSTERS: [MoesAwayDays],
                 OUTPUT_CLUSTERS: [],
             },
         }

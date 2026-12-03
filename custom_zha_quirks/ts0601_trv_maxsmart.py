@@ -774,6 +774,9 @@ class MaxsmartThermostat(TuyaThermostatCluster):
             operation_preset = self.Preset.Boost
             prog_mode = self.ProgrammingOperationMode.Simple
             occupancy = self.Occupancy.Occupied
+        else:
+            self.debug("Ignoring unknown mode %s", value)
+            return
 
         self._update_attribute(
             self.attributes_by_name["programing_oper_mode"].id, prog_mode
