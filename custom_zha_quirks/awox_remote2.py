@@ -1,7 +1,6 @@
 """Device handler for Avox 99099 Remote (Eglo Remote 2.0)"""
 
 from zigpy.profiles import zha
-from zigpy.quirks import CustomCluster, CustomDevice
 import zigpy.types as t
 from zigpy.zcl import foundation
 from zigpy.zcl.clusters.general import (
@@ -15,6 +14,7 @@ from zigpy.zcl.clusters.general import (
 from zigpy.zcl.clusters.lighting import Color
 from zigpy.zcl.clusters.lightlink import LightLink
 
+from zhaquirks.clusters import CustomCluster
 from zhaquirks.const import (
     CLUSTER_ID,
     COMMAND,
@@ -38,6 +38,7 @@ from zhaquirks.const import (
     TURN_OFF,
     TURN_ON,
 )
+from zhaquirks.legacy import CustomDevice
 
 COMMAND_AWOX_COLOR = "awox_color"
 COMMAND_AWOX_REFRESH = "awox_refresh"
@@ -45,6 +46,7 @@ COMMAND_ENHANCED_MOVE_HUE = "enhanced_move_hue"
 COMMAND_MOVE_TO_COLOR_TEMP = "move_to_color_temp"
 COMMAND_MOVE_TO_HUE_SATURATION = "move_to_hue_and_saturation"
 COMMAND_RECALL = "recall"
+COMMAND_STORE = "store"
 
 
 class Awox99099Remote(CustomDevice):
@@ -57,7 +59,6 @@ class Awox99099Remote(CustomDevice):
         server_commands[0x30] = foundation.ZCLCommandDef(
             COMMAND_AWOX_COLOR,
             {"param1": t.uint8_t, "color": t.uint8_t},
-            False,
             is_manufacturer_specific=True,
         )
 
@@ -68,7 +69,6 @@ class Awox99099Remote(CustomDevice):
         server_commands[0x10] = foundation.ZCLCommandDef(
             "awox_refresh",
             {"param1": t.uint8_t, "press": t.uint8_t},
-            False,
             is_manufacturer_specific=True,
         )
 
@@ -255,6 +255,19 @@ class Awox99099Remote(CustomDevice):
         },
         (SHORT_PRESS, "heart_2"): {
             COMMAND: COMMAND_RECALL,
+            CLUSTER_ID: 5,
+            ENDPOINT_ID: 1,
+            PARAMS: {"scene_id": 2},
+        },
+        # Long press on a heart button sends Scenes "store" (as Zigbee2MQTT's eglo99099_recall_long_press)
+        (LONG_PRESS, "heart_1"): {
+            COMMAND: COMMAND_STORE,
+            CLUSTER_ID: 5,
+            ENDPOINT_ID: 1,
+            PARAMS: {"scene_id": 1},
+        },
+        (LONG_PRESS, "heart_2"): {
+            COMMAND: COMMAND_STORE,
             CLUSTER_ID: 5,
             ENDPOINT_ID: 1,
             PARAMS: {"scene_id": 2},
