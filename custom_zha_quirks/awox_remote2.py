@@ -85,6 +85,9 @@ class AwoxActiveGroup(LocalDataCluster, AnalogInput):
         AnalogInput.AttributeDefs.min_present_value.id: 1,
         AnalogInput.AttributeDefs.max_present_value.id: 3,
         AnalogInput.AttributeDefs.resolution.id: 1,
+        # ZHA only creates an analog input sensor that has a unit or an application type;
+        # 95 is BACnet's "no units"
+        AnalogInput.AttributeDefs.engineering_units.id: 95,
     }
 
 
