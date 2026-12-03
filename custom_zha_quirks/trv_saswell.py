@@ -27,7 +27,6 @@ from zigpy.zcl.clusters.general import (
     AnalogOutput,
     Basic,
     Groups,
-    Identify,
     OnOff,
     Ota,
     PowerConfiguration,
@@ -506,17 +505,6 @@ class Saswell_Thermostat_TZE200(TuyaThermostat):
         #  (endpoint=1, profile=260, device_type=81, device_version=1, input_clusters=[0, 4, 5, 61184], output_clusters=[25, 10])
         #  <Endpoint id=1 in=[basic:0x0000, groups:0x0004, scenes:0x0005, None:0xEF00] out=[ota:0x0019, time:0x000A]
         MODELS_INFO: [
-            ("_TZE200_yw7cahqs", "TS0601"),
-            ("_TZE200_c88teujp", "TS0601"),
-            ("_TZE200_azqp6ssj", "TS0601"),
-            ("_TZE200_9gvruqf5", "TS0601"),
-            ("_TZE200_zuhszj9s", "TS0601"),
-            ("_TZE200_zr9c0day", "TS0601"),
-            ("_TZE200_h4cgnbzg", "TS0601"),
-            ("_TZE200_0dvm9mva", "TS0601"),
-            ("_TZE200_exfrnlow", "TS0601"),
-            ("_TZE200_9m4kmbfu", "TS0601"),
-            ("_TZE200_3yp57tby", "TS0601"),
             ("_TZE200_mz5y07w2", "TS0601"),
         ],
         ENDPOINTS: {
@@ -604,110 +592,3 @@ class Saswell_Thermostat_TZE200(TuyaThermostat):
         }
     }
 
-
-class Saswell_Thermostat_TYST11(TuyaThermostat):
-    """Saswell Thermostatic Radiator Valve."""
-
-    def __init__(self, *args, **kwargs):
-        """Init device."""
-        self.thermostat_onoff_bus = Bus()
-        self.SaswellTempCalibration_bus = Bus()
-        super().__init__(*args, **kwargs)
-
-    signature = {
-        # <SimpleDescriptor endpoint=1 profile=260 device_type=0
-        # device_version=0
-        # input_clusters=[0, 3]
-        # output_clusters=[3, 25]>
-        MODELS_INFO: [
-            ("_TYST11_KGbxAXL2", "GbxAXL2"),
-            ("_TYST11_c88teujp", "88teujp"),
-            ("_TYST11_azqp6ssj", "zqp6ssj"),
-            ("_TYST11_yw7cahqs", "w7cahqs"),
-            ("_TYST11_9gvruqf5", "gvruqf5"),
-            ("_TYST11_zuhszj9s", "uhszj9s"),
-            ("_TYST11_caj4jz0i", "aj4jz0i"),
-        ],
-        ENDPOINTS: {
-            1: {
-                PROFILE_ID: zha.PROFILE_ID,
-                DEVICE_TYPE: zha.DeviceType.ON_OFF_SWITCH,
-                INPUT_CLUSTERS: [
-                    Basic.cluster_id,
-                    Identify.cluster_id,
-                ],
-                OUTPUT_CLUSTERS: [
-                    Identify.cluster_id,
-                    Ota.cluster_id,
-                ],
-            }
-        },
-    }
-    replacement = {
-        ENDPOINTS: {
-            1: {
-                PROFILE_ID: zha.PROFILE_ID,
-                DEVICE_TYPE: zha.DeviceType.THERMOSTAT,
-                INPUT_CLUSTERS: [
-                    Basic.cluster_id,
-                    Identify.cluster_id,
-                    SaswellManufCluster,
-                    SaswellThermostatCluster,
-                    SaswellWindowDectection,
-                    SaswellPowerConfigurationCluster,
-                ],
-                OUTPUT_CLUSTERS: [
-                    Ota.cluster_id,
-                    Identify.cluster_id,
-                ],
-            },
-            2: {
-                PROFILE_ID: zha.PROFILE_ID,
-                DEVICE_TYPE: zha.DeviceType.ON_OFF_SWITCH,
-                INPUT_CLUSTERS: [
-                    SaswellChildLock,
-                ],
-                OUTPUT_CLUSTERS: [],
-            },
-            3: {
-                PROFILE_ID: zha.PROFILE_ID,
-                DEVICE_TYPE: zha.DeviceType.ON_OFF_SWITCH,
-                INPUT_CLUSTERS: [
-                    SaswellAntiFreezeDectection,
-                ],
-                OUTPUT_CLUSTERS: [],
-            },
-            4: {
-                PROFILE_ID: zha.PROFILE_ID,
-                DEVICE_TYPE: zha.DeviceType.ON_OFF_SWITCH,
-                INPUT_CLUSTERS: [
-                    SaswellLimescaleProtectionDectection,
-                ],
-                OUTPUT_CLUSTERS: [],
-            },
-            5: {
-                PROFILE_ID: zha.PROFILE_ID,
-                DEVICE_TYPE: zha.DeviceType.ON_OFF_SWITCH,
-                INPUT_CLUSTERS: [
-                    SaswellScheduleModeDectection,
-                ],
-                OUTPUT_CLUSTERS: [],
-            },
-            6: {
-                PROFILE_ID: zha.PROFILE_ID,
-                DEVICE_TYPE: zha.DeviceType.ON_OFF_SWITCH,
-                INPUT_CLUSTERS: [
-                    SaswellAwayModeDectection,
-                ],
-                OUTPUT_CLUSTERS: [],
-            },
-            7: {
-                PROFILE_ID: zha.PROFILE_ID,
-                DEVICE_TYPE: zha.DeviceType.CONSUMPTION_AWARENESS_DEVICE,
-                INPUT_CLUSTERS: [
-                    SaswellTempCalibration,
-                ],
-                OUTPUT_CLUSTERS: [],
-            },
-        }
-    }
