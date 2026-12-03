@@ -5,8 +5,11 @@ since custom quirks register last), plus the energy today / yesterday / this mon
 counters of the eWeLink cluster that Zigbee2MQTT exposes (attributes 0x7009, 0x700B,
 0x700A, unit 0.001 kWh, reported every 60 s to 1 h on a change of 50 Wh).
 
-Not covered: Zigbee2MQTT's "outlet_control_protect" (0x7007; what writing it does isn't
-documented), its overload thresholds (max/min power, voltage and current) and
+Also Zigbee2MQTT's "outlet overload protection" switch (attribute 0x7007,
+`outlet_control_protect`), disabled by default in Home Assistant: the plugs answer a read
+of 0x7007, but neither SONOFF nor Zigbee2MQTT document what writing it does.
+
+Not covered: Zigbee2MQTT's overload thresholds (max/min power, voltage and current) and
 inching control. They are packed into one raw attribute (0x7003) or sent as a custom
 command, which the quirk builder has no entity for.
 
@@ -82,6 +85,11 @@ class SonoffEwelinkCluster(CustomCluster):
             type=t.Bool,
             manufacturer_code=None,
         )
+        outlet_control_protect = ZCLAttributeDef(
+            id=0x7007,
+            type=t.uint8_t,
+            manufacturer_code=None,
+        )
         energy_today = ZCLAttributeDef(
             id=0x7009,
             type=t.uint32_t,
@@ -139,6 +147,14 @@ s60_base_quirk = (
         endpoint_id=1,
         translation_key="network_led",
         fallback_name="Network LED",
+    )
+    .switch(
+        attribute_name=SonoffEwelinkCluster.AttributeDefs.outlet_control_protect.name,
+        cluster_id=SonoffEwelinkCluster.cluster_id,
+        endpoint_id=1,
+        initially_disabled=True,
+        translation_key="outlet_control_protect",
+        fallback_name="Outlet overload protection",
     )
     .sensor(
         attribute_name=SonoffEwelinkCluster.AttributeDefs.energy_today.name,
