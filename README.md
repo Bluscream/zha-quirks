@@ -6,8 +6,8 @@ Home Assistant doesn't (fully) support out of the box.
 | File | Device | What it adds | Origin |
 | :--- | :--- | :--- | :--- |
 | [`ts0601_siren_zg229z.py`](custom_zha_quirks/ts0601_siren_zg229z.py) | HOBEIAN **ZG-229Z** smart light & sound siren / doorbell | Alarm volume, doorbell volume, alarm duration (0–1800 s), stop alarm, doorbell, alarm mode, battery | Based on the quirk by btmi in [zha-device-handlers#5008](https://github.com/zigpy/zha-device-handlers/issues/5008); datapoints checked against [zigbee-herdsman-converters](https://github.com/Koenkk/zigbee-herdsman-converters/blob/master/src/devices/hobeian.ts) |
-| [`ts0601_trv_me167.py`](custom_zha_quirks/ts0601_trv_me167.py) | Tuya ME167 radiator thermostat (`_TZE200_bvu2wnxz` TS0601) | Thermostat, valve, child lock, window detection | Older zha-device-handlers ME167 quirk, kept because upstream's current one behaves differently on this device |
-| [`awox_remote2.py`](custom_zha_quirks/awox_remote2.py) | AwoX 99099 / Eglo Remote 2.0 | Button events | Own quirk (see the `patch-1` branch of [Bluscream/zha-device-handlers](https://github.com/Bluscream/zha-device-handlers/tree/patch-1)) |
+| [`ts0601_trv_me167.py`](custom_zha_quirks/ts0601_trv_me167.py) | Tuya ME167 radiator thermostat (`_TZE200_bvu2wnxz` TS0601) | Thermostat support | Based on an older zha-device-handlers ME167 quirk (2023); in use on my setup |
+| [`awox_remote2.py`](custom_zha_quirks/awox_remote2.py) | AwoX 99099 / Eglo Remote 2.0 | Button events | Own quirk; newer than the version on the `patch-1` branch of [Bluscream/zha-device-handlers](https://github.com/Bluscream/zha-device-handlers/tree/patch-1) |
 
 > [!WARNING]
 > **ZG-229Z:** the "Alarm" select sounds the siren for any value except `normal`, and the
